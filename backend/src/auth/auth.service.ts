@@ -228,7 +228,7 @@ export class AuthService {
         attempts: { $lt: MAX_OTP_ATTEMPTS },
       },
       { $inc: { attempts: 1 } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!otp) {
       throw new BadRequestException(
