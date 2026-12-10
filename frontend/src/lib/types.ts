@@ -16,3 +16,12 @@ export type Task = {
   createdAt: string;
   updatedAt: string;
 };
+
+export type DashboardStats = {
+  total: number;
+  pending: number;
+  inProgress: number;
+  completed: number;
+  overdue: number;
+  completionPercentage: number;
+};

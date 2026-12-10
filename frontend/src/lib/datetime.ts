@@ -37,3 +37,32 @@ export function formatDeadline(iso: string): string {
 export function isOverdue(deadlineIso: string, status: string): boolean {
   return status !== "completed" && new Date(deadlineIso).getTime() < Date.now();
 }
+
+/** Today's date as YYYY-MM-DD in Addis time (what <input type="date"> uses). */
+export function todayInZone(): string {
+  return DateTime.now().setZone(APP_ZONE).toISODate() ?? "";
+}
+
+export function currentYear(): number {
+  return DateTime.now().setZone(APP_ZONE).year;
+}
+
+export function shiftDays(dateIso: string, days: number): string {
+  return (
+    DateTime.fromISO(dateIso, { zone: APP_ZONE }).plus({ days }).toISODate() ??
+    dateIso
+  );
+}
+
+/** "07 Dec – 13 Dec 2026": the Monday-to-Sunday week containing the date. */
+export function weekLabel(dateIso: string): string {
+  const start = DateTime.fromISO(dateIso, { zone: APP_ZONE }).startOf("week");
+  const end = start.plus({ days: 6 });
+  return `${start.toFormat("dd LLL")} – ${end.toFormat("dd LLL yyyy")}`;
+}
+
+export function dayLabel(dateIso: string): string {
+  return DateTime.fromISO(dateIso, { zone: APP_ZONE }).toFormat(
+    "cccc, dd LLLL yyyy",
+  );
+}
