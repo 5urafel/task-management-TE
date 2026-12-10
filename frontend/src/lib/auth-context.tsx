@@ -8,7 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { api } from "./api";
+import { api, SESSION_EXPIRED_EVENT } from "./api";
 
 export type User = { id: string; name: string; email: string };
 
@@ -47,6 +47,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+  // Any API call that gets a 401 clears the user; RequireAuth then redirects to /login.
+  useEffect(() => {
+    const onExpired = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
 
   const value = useMemo(
     () => ({ user, loading, refresh, logout }),
