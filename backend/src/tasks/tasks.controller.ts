@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
@@ -16,14 +17,22 @@ import type { AuthUser } from '../common/types/auth-user.js';
 import {
   createSubtaskSchema,
   createTaskSchema,
+  dateQuerySchema,
+  listQuerySchema,
   updateSubtaskSchema,
   updateTaskSchema,
+  weekQuerySchema,
+  yearQuerySchema,
 } from './dto/task.schemas.js';
 import type {
   CreateSubtaskDto,
   CreateTaskDto,
+  DateQueryDto,
+  ListQueryDto,
   UpdateSubtaskDto,
   UpdateTaskDto,
+  WeekQueryDto,
+  YearQueryDto,
 } from './dto/task.schemas.js';
 import { TasksService } from './tasks.service.js';
 
@@ -35,9 +44,40 @@ export class TasksController {
   constructor(private readonly tasks: TasksService) {}
 
   @Get()
-  list(@CurrentUser() user: AuthUser) {
-    return this.tasks.list(user.id);
+  list(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(listQuerySchema)) query: ListQueryDto,
+  ) {
+    return this.tasks.list(user.id, query);
   }
+
+  // ----- Date views: MUST stay above @Get(':id'), or "week" is treated as an id -----
+
+  @Get('week')
+  week(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(weekQuerySchema)) query: WeekQueryDto,
+  ) {
+    return this.tasks.listWeek(user.id, query);
+  }
+
+  @Get('year')
+  year(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(yearQuerySchema)) query: YearQueryDto,
+  ) {
+    return this.tasks.listYear(user.id, query);
+  }
+
+  @Get('date')
+  date(
+    @CurrentUser() user: AuthUser,
+    @Query(new ZodValidationPipe(dateQuerySchema)) query: DateQueryDto,
+  ) {
+    return this.tasks.listDate(user.id, query);
+  }
+
+  // ----- Single task -----
 
   @Get(':id')
   findOne(@CurrentUser() user: AuthUser, @Param('id', idPipe) id: string) {
