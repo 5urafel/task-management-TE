@@ -76,7 +76,7 @@ export function FilterBar({ filters, categories, onChange }: Props) {
           value={filters.sort}
           onChange={(e) => set({ sort: e.target.value })}
           aria-label="Sort tasks"
-          className={control}
+          className={`${control} col-span-2 lg:col-span-1`}
         >
           <option value="deadline:asc">Deadline: soonest first</option>
           <option value="deadline:desc">Deadline: latest first</option>

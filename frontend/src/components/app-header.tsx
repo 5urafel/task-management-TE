@@ -22,7 +22,7 @@ export function AppHeader() {
   }
 
   return (
-    <header className="border-b border-gray-200 bg-white">
+    <header className="sticky top-0 z-40 border-b border-gray-200 bg-white">
       <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
         <nav className="flex items-center gap-1">
           {links.map((l) => (
