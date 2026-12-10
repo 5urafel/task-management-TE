@@ -15,6 +15,7 @@ export type Task = {
   subtasks: Subtask[];
   createdAt: string;
   updatedAt: string;
+  reminderSentAt: string | null;
 };
 
 export type DashboardStats = {
