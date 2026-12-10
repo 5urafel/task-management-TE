@@ -58,8 +58,8 @@ The browser only ever talks to the Next.js domain. Requests to `/api/*` are prox
 **Prerequisites:** Node.js 20 or 22, a MongoDB Atlas cluster (or local MongoDB), and a Mailtrap account (Email Testing inbox).
 
 ```bash
-git clone <your-repository-url>
-cd <repository-folder>
+git clone https://github.com/5urafel/task-management-TE.git
+cd task-management-TE
 
 # 1. Backend
 cd backend
