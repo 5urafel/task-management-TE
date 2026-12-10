@@ -2,12 +2,12 @@
 # Switch to test production:
 # @baseUrl = https://task-management-te.onrender.com
 
-@email = surafel.destaw01@gmail.com
-@password = Passw0rdA
+@email = ab@test.com
+@password = 0909ogog
 @newPassword = NewPassw0rd1
 
 # Paste the 6-digit code from the Mailtrap inbox here before running verify/reset requests
-@otp = 123456
+@otp = 976677
 
 ### ============ HEALTH ============
 
@@ -501,3 +501,70 @@ GET {{baseUrl}}/dashboard
 
 ### 79. Stats with no session (run /auth/logout first; expect 401)
 GET {{baseUrl}}/dashboard
+
+
+
+
+### ============ PHASE 5: REMINDERS (log in first) ============
+### Set REMINDER_CRON="* * * * *" in backend/.env and restart before testing.
+
+### 80. A: pending, due in 2 hours (expect: ONE reminder email)
+# @name createA
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Reminder A: due in 2h", "priority": "high", "deadline": "{{$datetime iso8601 2 h}}" }
+
+###
+@remAId = {{createA.response.body._id}}
+
+### 81. B: in_progress, due in 23 hours (expect: ONE reminder email)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Reminder B: due in 23h", "status": "in_progress", "deadline": "{{$datetime iso8601 23 h}}" }
+
+### 82. C: due in 3 days (expect: NO email, outside the 24h window)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Reminder C: due in 3 days", "deadline": "{{$datetime iso8601 3 d}}" }
+
+### 83. D: due in 25 hours (expect: NO email, just outside the window)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Reminder D: due in 25h", "deadline": "{{$datetime iso8601 25 h}}" }
+
+### 84. E: completed, due in 2 hours (expect: NO email, completed)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Reminder E: completed", "status": "completed", "deadline": "{{$datetime iso8601 2 h}}" }
+
+### 85. F: overdue, pending, due 1 hour ago (expect: NO email, overdue)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Reminder F: overdue", "deadline": "{{$datetime iso8601 -1 h}}" }
+
+### 86. Wait for the next tick (up to 1 minute), then read task A (expect reminderSentAt to be a date)
+GET {{baseUrl}}/tasks/{{remAId}}
+
+### 87. Change A's deadline (expect reminderSentAt: null in the response; a SECOND email arrives on the next tick)
+PATCH {{baseUrl}}/tasks/{{remAId}}
+Content-Type: application/json
+
+{ "deadline": "{{$datetime iso8601 5 h}}" }
+
+### 88. Mark A completed, then change its deadline again (expect: NO further email, it is completed)
+PATCH {{baseUrl}}/tasks/{{remAId}}
+Content-Type: application/json
+
+{ "status": "completed", "deadline": "{{$datetime iso8601 6 h}}" }
+
+### 89. Reopen A (expect: reminderSentAt unchanged; one reminder per deadline, so no resend if already sent)
+PATCH {{baseUrl}}/tasks/{{remAId}}
+Content-Type: application/json
+
+{ "status": "pending" }
