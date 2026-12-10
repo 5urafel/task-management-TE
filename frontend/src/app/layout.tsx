@@ -4,7 +4,7 @@ import { AuthProvider } from "@/lib/auth-context";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Smart Task Manager",
+  title: { default: "Smart Task Manager", template: "%s | Smart Task Manager" },
   description: "Organize tasks, track progress and get email reminders.",
 };
 
@@ -17,7 +17,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="bg-gray-50 text-gray-900 antialiased">
         <AuthProvider>{children}</AuthProvider>
-        <Toaster richColors position="top-right" />
+        <Toaster richColors position="top-center" closeButton />
       </body>
     </html>
   );
