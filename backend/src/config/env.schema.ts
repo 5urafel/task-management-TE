@@ -18,6 +18,7 @@ export const envSchema = z.object({
 
   APP_TIMEZONE: z.string().default('Africa/Addis_Ababa'),
   REMINDER_CRON: z.string().default('*/15 * * * *'),
+  REMINDER_ENABLED: z.enum(['true', 'false']).default('true'),
 });
 
 export type Env = z.infer<typeof envSchema>;
