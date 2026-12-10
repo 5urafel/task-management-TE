@@ -197,3 +197,172 @@ POST {{baseUrl}}/auth/logout
 
 ### 21. /auth/me after logout (expect 401)
 GET {{baseUrl}}/auth/me
+
+
+
+### ============ CATEGORIES (log in first) ============
+
+### 22. List categories (expect 200, empty array at first)
+GET {{baseUrl}}/categories
+
+### 23. Create category (expect 201)
+# @name createCategory
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{ "name": "Work" }
+
+###
+@categoryId = 6b1a37f636278976bdffb628
+
+### 24. Duplicate category, different case (expect 409)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{ "name": "education" }
+
+### 25. Rename category (expect 200)
+PATCH {{baseUrl}}/categories/{{categoryId}}
+Content-Type: application/json
+
+{ "name": "Work Projects" }
+
+### 26. Empty category name (expect 400)
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{ "name": "   " }
+
+
+### ============ TASKS ============
+
+### 27. Create task with category (expect 201)
+# @name createTask
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Finish exam project",
+  "description": "Auth, tasks and reminders",
+  "priority": "high",
+  "deadline": "2026-12-20T10:00:00.000Z",
+  "categoryId": "{{categoryId}}"
+}
+
+###
+@taskId = {{createTask.response.body._id}}
+
+### 28. Create task missing title (expect 400)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "deadline": "2026-12-20T10:00:00.000Z" }
+
+### 29. Create task with invalid deadline (expect 400)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Bad date", "deadline": "tomorrow" }
+
+### 30. Create task with a category id that doesn't exist (expect 400)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Wrong category",
+  "deadline": "2026-12-20T10:00:00.000Z",
+  "categoryId": "64b7f0f0f0f0f0f0f0f0f0f0"
+}
+
+### 31. List tasks (expect 200, sorted by deadline)
+GET {{baseUrl}}/tasks
+
+### 32. Get one task (expect 200)
+GET {{baseUrl}}/tasks/{{taskId}}
+
+### 33. Malformed id (expect 400, not a server error)
+GET {{baseUrl}}/tasks/not-an-id
+
+### 34. Update status (expect 200)
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{ "status": "in_progress" }
+
+### 35. Change the deadline (expect 200; reminderSentAt stays null/reset)
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{ "deadline": "2026-12-22T09:30:00.000Z" }
+
+### 36. Empty PATCH body (expect 400)
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{}
+
+### 37. Unassign the category (expect 200, categoryId null)
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{ "categoryId": null }
+
+
+### ============ SUBTASKS ============
+
+### 38. Add subtask (expect 200, returns the task)
+# @name addSub
+POST {{baseUrl}}/tasks/{{taskId}}/subtasks
+Content-Type: application/json
+
+{ "title": "Write the README" }
+
+###
+@subId = {{addSub.response.body.subtasks[0]._id}}
+
+### 39. Tick the subtask (expect 200, done: true)
+PATCH {{baseUrl}}/tasks/{{taskId}}/subtasks/{{subId}}
+Content-Type: application/json
+
+{ "done": true }
+
+### 40. Remove the subtask (expect 200, subtasks empty)
+DELETE {{baseUrl}}/tasks/{{taskId}}/subtasks/{{subId}}
+
+
+### ============ AUTHORIZATION (the important ones) ============
+
+### 41. With NO session (run /auth/logout first): expect 401
+GET {{baseUrl}}/tasks
+
+### 42. Log in as a SECOND user (register + login + verify-otp), then try
+###     to read user A's task with the id from request 27 (expect 404)
+GET {{baseUrl}}/tasks/{{taskId}}
+
+### 43. As user B, try to edit user A's task (expect 404)
+PATCH {{baseUrl}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{ "title": "Hacked" }
+
+### 44. As user B, try to delete user A's task (expect 404)
+DELETE {{baseUrl}}/tasks/{{taskId}}
+
+### 45. As user B, try to use user A's category on a new task (expect 400)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Steal category",
+  "deadline": "2026-12-20T10:00:00.000Z",
+  "categoryId": "{{categoryId}}"
+}
+
+
+### ============ CLEANUP ============
+
+### 46. Delete category (as user A; expect 200, its tasks become uncategorized)
+DELETE {{baseUrl}}/categories/{{categoryId}}
+
+### 47. Delete task (expect 200, then GET again expects 404)
+DELETE {{baseUrl}}/tasks/{{taskId}}
