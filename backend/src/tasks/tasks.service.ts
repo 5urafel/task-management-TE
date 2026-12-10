@@ -3,31 +3,104 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Category } from '../categories/schemas/category.schema.js';
+import {
+  dayRange,
+  weekRange,
+  yearRange,
+  type DateRange,
+} from '../common/utils/date.util.js';
 import type {
   CreateSubtaskDto,
   CreateTaskDto,
+  DateQueryDto,
+  ListQueryDto,
   UpdateSubtaskDto,
   UpdateTaskDto,
+  WeekQueryDto,
+  YearQueryDto,
 } from './dto/task.schemas.js';
 import { Priority, Task } from './schemas/task.schema.js';
 
 const PRIORITY_RANK: Record<Priority, number> = { low: 1, medium: 2, high: 3 };
+
+// Escapes characters that have a special meaning in a regular expression,
+// so a search for "a.b" or "(" is treated as plain text.
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 @Injectable()
 export class TasksService {
   constructor(
     @InjectModel(Task.name) private readonly taskModel: Model<Task>,
     @InjectModel(Category.name) private readonly categoryModel: Model<Category>,
+    private readonly config: ConfigService,
   ) {}
 
-  // ---------------- Tasks ----------------
-
-  list(userId: string) {
-    return this.taskModel.find({ userId }).sort({ deadline: 1 }).lean();
+  private get zone(): string {
+    return this.config.get<string>('APP_TIMEZONE', 'Africa/Addis_Ababa');
   }
+
+  // ---------------- Queries ----------------
+
+  list(userId: string, q: ListQueryDto) {
+    return this.find(userId, q);
+  }
+
+  listWeek(userId: string, q: WeekQueryDto) {
+    return this.find(userId, q, weekRange(this.zone, q.date));
+  }
+
+  listYear(userId: string, q: YearQueryDto) {
+    return this.find(userId, q, yearRange(this.zone, q.year));
+  }
+
+  listDate(userId: string, q: DateQueryDto) {
+    return this.find(userId, q, dayRange(this.zone, q.date));
+  }
+
+  private find(userId: string, q: ListQueryDto, range?: DateRange) {
+    return this.taskModel
+      .find(this.buildFilter(userId, q, range))
+      .sort(this.buildSort(q))
+      .lean();
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private buildFilter(
+    userId: string,
+    q: ListQueryDto,
+    range?: DateRange,
+  ): Record<string, any> {
+    // userId comes from the JWT (never from the query string) and is always part of the filter.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const filter: Record<string, any> = { userId: new Types.ObjectId(userId) };
+
+    if (q.search)
+      filter.title = { $regex: escapeRegex(q.search), $options: 'i' };
+    if (q.status) filter.status = q.status;
+    if (q.priority) filter.priority = q.priority;
+    if (q.categoryId) {
+      // categoryId: null also matches tasks that have no categoryId field at all
+      filter.categoryId =
+        q.categoryId === 'none' ? null : new Types.ObjectId(q.categoryId);
+    }
+    // All date filters use the DEADLINE, never createdAt.
+    if (range) filter.deadline = { $gte: range.start, $lt: range.end };
+
+    return filter;
+  }
+
+  private buildSort(q: ListQueryDto): Record<string, 1 | -1> {
+    const dir = q.order === 'desc' ? -1 : 1;
+    return q.sortBy === 'priority'
+      ? { priorityRank: dir, deadline: 1, _id: 1 } // ties: earliest deadline first
+      : { deadline: dir, _id: 1 }; // _id keeps the order stable for equal deadlines
+  }
+
+  // ---------------- Tasks ----------------
 
   async findOne(userId: string, id: string) {
     const task = await this.taskModel.findOne({ _id: id, userId }).lean();
@@ -72,7 +145,7 @@ export class TasksService {
       .findOneAndUpdate(
         { _id: id, userId },
         { $set: set },
-        { returnDocument: 'after', runValidators: true },
+        { new: true, runValidators: true },
       )
       .lean();
     if (!updated) throw new NotFoundException('Task not found');
@@ -114,10 +187,7 @@ export class TasksService {
       .findOneAndUpdate(
         { _id: id, userId, 'subtasks._id': subId },
         { $set: set },
-        {
-          returnDocument: 'after',
-          arrayFilters: [{ 's._id': new Types.ObjectId(subId) }],
-        },
+        { new: true, arrayFilters: [{ 's._id': new Types.ObjectId(subId) }] },
       )
       .lean();
     if (!task) throw new NotFoundException('Task or subtask not found');
@@ -129,7 +199,7 @@ export class TasksService {
       .findOneAndUpdate(
         { _id: id, userId, 'subtasks._id': subId },
         { $pull: { subtasks: { _id: new Types.ObjectId(subId) } } },
-        { returnDocument: 'after' },
+        { new: true },
       )
       .lean();
     if (!task) throw new NotFoundException('Task or subtask not found');
