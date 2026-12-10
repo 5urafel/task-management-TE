@@ -126,7 +126,7 @@ export function TaskCard({
           )}
 
           {task.description && (
-            <p className="text-sm whitespace-pre-line text-gray-600">
+            <p className="text-sm break-words whitespace-pre-line text-gray-600">
               {task.description}
             </p>
           )}
@@ -190,16 +190,16 @@ export function TaskCard({
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+        <div className="mt-3 flex justify-end gap-2 border-t border-gray-100 pt-3">
           <button
             onClick={() => onEdit(task)}
-            className="rounded-md border border-gray-300 px-2.5 py-1 text-sm hover:bg-gray-50"
+            className="rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50"
           >
             Edit
           </button>
           <button
             onClick={() => onDelete(task)}
-            className="rounded-md border border-red-200 px-2.5 py-1 text-sm text-red-600 hover:bg-red-50"
+            className="rounded-md border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50"
           >
             Delete
           </button>
