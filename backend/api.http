@@ -366,3 +366,138 @@ DELETE {{baseUrl}}/categories/{{categoryId}}
 
 ### 47. Delete task (expect 200, then GET again expects 404)
 DELETE {{baseUrl}}/tasks/{{taskId}}
+
+
+
+
+### ============ PHASE 4: SEED DATA (log in first) ============
+
+### 48. Seed category
+# @name seedCategory
+POST {{baseUrl}}/categories
+Content-Type: application/json
+
+{ "name": "Study" }
+
+###
+@studyId = {{seedCategory.response.body._id}}
+
+### 49. Seed A: "Weekly report", high, Fri 11 Dec (this week), Study
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Weekly report", "priority": "high", "deadline": "2026-12-11T09:00:00.000Z", "categoryId": "{{studyId}}" }
+
+### 50. Seed B: last second of this week (Sun 13 Dec 23:59:59 Addis)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Boundary: last second of week", "priority": "low", "deadline": "2026-12-13T20:59:59.000Z" }
+
+### 51. Seed C: first second of NEXT week (Mon 14 Dec 00:00:00 Addis)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Boundary: first second of next week", "priority": "medium", "deadline": "2026-12-13T21:00:00.000Z" }
+
+### 52. Seed D: overdue (past deadline, pending)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Overdue example", "priority": "high", "deadline": "2026-12-01T10:00:00.000Z" }
+
+### 53. Seed E: completed in the past (must NOT count as overdue)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Done already", "priority": "medium", "status": "completed", "deadline": "2026-12-02T10:00:00.000Z" }
+
+### 54. Seed F: Jan 1 2027 00:00 Addis (belongs to 2027, not 2026)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{ "title": "Next year", "priority": "low", "deadline": "2026-12-31T21:00:00.000Z" }
+
+
+### ============ SEARCH, FILTER, SORT ============
+
+### 55. All tasks (expect 6, soonest deadline first)
+GET {{baseUrl}}/tasks
+
+### 56. Search "report" (expect 1: Weekly report; case-insensitive)
+GET {{baseUrl}}/tasks?search=REPORT
+
+### 57. Search ".*" (expect 0, because the regex is escaped and treated as text)
+GET {{baseUrl}}/tasks?search=.*
+
+### 58. Filter status=completed (expect 1)
+GET {{baseUrl}}/tasks?status=completed
+
+### 59. Filter priority=high, sorted by priority desc (expect 2, then see order)
+GET {{baseUrl}}/tasks?priority=high&sortBy=priority&order=desc
+
+### 60. Sort by priority desc, all (expect high, high, medium, medium, low, low)
+GET {{baseUrl}}/tasks?sortBy=priority&order=desc
+
+### 61. Filter by category (expect 1)
+GET {{baseUrl}}/tasks?categoryId={{studyId}}
+
+### 62. Uncategorized only (expect 5)
+GET {{baseUrl}}/tasks?categoryId=none
+
+### 63. Combined: pending + low (expect 2: boundary B and Next year)
+GET {{baseUrl}}/tasks?status=pending&priority=low
+
+### 64. Invalid status (expect 400)
+GET {{baseUrl}}/tasks?status=done
+
+### 65. Invalid sort (expect 400)
+GET {{baseUrl}}/tasks?sortBy=title
+
+
+### ============ DATE VIEWS (deadline-based, Addis time) ============
+
+### 66. Current week, Mon 7 to Sun 13 Dec (expect 2: Weekly report + last-second boundary)
+GET {{baseUrl}}/tasks/week
+
+### 67. The following week (expect 1: first-second boundary)
+GET {{baseUrl}}/tasks/week?date=2026-12-14
+
+### 68. Any day inside the week works (expect the same as request 66)
+GET {{baseUrl}}/tasks/week?date=2026-12-09
+
+### 69. Week view combined with a filter (expect 1)
+GET {{baseUrl}}/tasks/week?priority=high
+
+### 70. Current year 2026 (expect 5, not "Next year")
+GET {{baseUrl}}/tasks/year
+
+### 71. Year 2027 (expect 1: Next year)
+GET {{baseUrl}}/tasks/year?year=2027
+
+### 72. Year out of range (expect 400)
+GET {{baseUrl}}/tasks/year?year=1800
+
+### 73. Specific date Sun 13 Dec (expect 1: last-second boundary)
+GET {{baseUrl}}/tasks/date?date=2026-12-13
+
+### 74. Specific date Mon 14 Dec (expect 1: first-second boundary)
+GET {{baseUrl}}/tasks/date?date=2026-12-14
+
+### 75. Not a real date (expect 400)
+GET {{baseUrl}}/tasks/date?date=2026-02-30
+
+### 76. Wrong format (expect 400)
+GET {{baseUrl}}/tasks/week?date=12-09-2026
+
+### 77. Route order check: "week" must NOT return "Invalid id" (expect 200)
+GET {{baseUrl}}/tasks/week
+
+
+### ============ DASHBOARD ============
+
+### 78. Stats (expect total 6, pending 5, inProgress 0, completed 1, overdue 1, completionPercentage 17)
+GET {{baseUrl}}/dashboard
+
+### 79. Stats with no session (run /auth/logout first; expect 401)
+GET {{baseUrl}}/dashboard
