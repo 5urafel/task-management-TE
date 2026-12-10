@@ -50,6 +50,22 @@ export const resetSchema = z
     path: ["confirmPassword"],
   });
 
+export const taskFormSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, "Title is required")
+    .max(120, "Title is too long"),
+  description: z.string().trim().max(2000, "Description is too long"),
+  priority: z.enum(["low", "medium", "high"]),
+  status: z.enum(["pending", "in_progress", "completed"]),
+  deadline: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Deadline is required"),
+  categoryId: z.string(), // '' means no category
+});
+
+export type TaskFormValues = z.infer<typeof taskFormSchema>;
 export type RegisterForm = z.infer<typeof registerSchema>;
 export type LoginForm = z.infer<typeof loginSchema>;
 export type OtpForm = z.infer<typeof otpSchema>;
