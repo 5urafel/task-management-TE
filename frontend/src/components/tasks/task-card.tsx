@@ -119,6 +119,11 @@ export function TaskCard({
           >
             Due {formatDeadline(task.deadline)}
           </p>
+          {task.reminderSentAt && !completed && (
+            <p className="text-xs text-gray-400">
+              Reminder email sent {formatDeadline(task.reminderSentAt)}
+            </p>
+          )}
 
           {task.description && (
             <p className="text-sm whitespace-pre-line text-gray-600">
