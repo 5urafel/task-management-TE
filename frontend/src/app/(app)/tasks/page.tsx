@@ -19,6 +19,7 @@ import {
 } from "@/lib/task-query";
 import type { Category, Task } from "@/lib/types";
 import { useDebounce } from "@/lib/use-debounce";
+import { TaskSkeletonList } from "@/components/tasks/task-skeleton";
 
 export default function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -179,9 +180,7 @@ export default function TasksPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <span className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-        </div>
+        <TaskSkeletonList />
       ) : error ? (
         <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-6 text-center">
           <p className="text-red-700">{error}</p>
