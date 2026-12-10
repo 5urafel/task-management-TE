@@ -1,0 +1,199 @@
+@baseUrl = http://localhost:4000
+# Switch to test production:
+# @baseUrl = https://task-management-te.onrender.com
+
+@email = surafel.destaw01@gmail.com
+@password = Passw0rdA
+@newPassword = NewPassw0rd1
+
+# Paste the 6-digit code from the Mailtrap inbox here before running verify/reset requests
+@otp = 123456
+
+### ============ HEALTH ============
+
+### Health check
+GET {{baseUrl}}/health
+
+
+### ============ REGISTER ============
+
+### 1. Register (expect 201)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test User",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 2. Register again, duplicate email (expect 409)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test User",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 3. Register with weak password (expect 400 with errors list)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Weak",
+  "email": "weak@example.com",
+  "password": "short"
+}
+
+### 4. Register with invalid email (expect 400)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "Bad Email",
+  "email": "not-an-email",
+  "password": "{{password}}"
+}
+
+
+### ============ LOGIN (step 1: password, then OTP email) ============
+
+### 5. Login with wrong password (expect 401)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "WrongPass123"
+}
+
+### 6. Login with unknown email (expect 401, same message as above)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "nobody@example.com",
+  "password": "{{password}}"
+}
+
+### 7. Login correctly (expect 200, OTP email arrives in Mailtrap)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 8. /auth/me before verifying (expect 401)
+GET {{baseUrl}}/auth/me
+
+
+### ============ LOGIN (step 2: verify OTP) ============
+
+### 9. Verify with a WRONG code (expect 400, "4 attempts left"; running 5x locks the code — wait 60s & re-run #10 to get a fresh @otp before #11)
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "code": "569337"
+}
+
+### 10. Resend immediately (expect 429 with retryAfter)
+POST {{baseUrl}}/auth/resend-otp
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "purpose": "login"
+}
+
+### 11. Verify with the CORRECT code (expect 200 + Set-Cookie access_token, HttpOnly)
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "code": "{{otp}}"
+}
+
+### 12. Verify the same code again (expect 400, single use)
+POST {{baseUrl}}/auth/verify-otp
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "code": "{{otp}}"
+}
+
+### 13. /auth/me after verifying (expect 200 with your user)
+GET {{baseUrl}}/auth/me
+
+
+### ============ FORGOT / RESET PASSWORD ============
+
+### 14. Forgot password, real email (expect 200, reset code in Mailtrap)
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+### 15. Forgot password, fake email (expect the IDENTICAL response, no email sent)
+POST {{baseUrl}}/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "nobody@example.com"
+}
+
+### 16. Reset with a wrong code (expect 400)
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "code": "000000",
+  "newPassword": "{{newPassword}}"
+}
+
+### 17. Reset with the correct code (put the RESET code in @otp first; expect 200)
+POST {{baseUrl}}/auth/reset-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "code": "{{otp}}",
+  "newPassword": "{{newPassword}}"
+}
+
+### 18. Login with the OLD password (expect 401)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 19. Login with the NEW password (expect 200, then verify the new OTP)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{newPassword}}"
+}
+
+
+### ============ LOGOUT ============
+
+### 20. Logout (expect 200, cookie cleared)
+POST {{baseUrl}}/auth/logout
+
+### 21. /auth/me after logout (expect 401)
+GET {{baseUrl}}/auth/me
